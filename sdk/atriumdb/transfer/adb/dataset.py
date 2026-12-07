@@ -484,7 +484,8 @@ def transfer_data(src_sdk: AtriumSDK, dest_sdk: AtriumSDK, definition: DatasetDe
                             "end_time_n": int(interval[1]),
                         })
                     # Insert Interval data into sql table
-                    dest_sdk.sql_handler.insert_intervals(sql_total_interval_data)
+                    if sql_total_interval_data:
+                        dest_sdk.sql_handler.insert_intervals(sql_total_interval_data)
 
             # Simple for now. Optimized by a large gap_tolerance.
             # Might want to aggregate reads and writes in the future.
