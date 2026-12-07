@@ -58,3 +58,12 @@ def _test_transfer_block_across_ranges(db_type, dataset_location, connection_par
     dest_measure_id = sdk_2.get_measure_id("readings", freq=1 / 900, freq_units="Hz", units="1")
     _, dest_times, _ = sdk_2.get_data(dest_measure_id, 0, 2 ** 62, device_id=sdk_2.get_device_id("bed"))
     assert np.array_equal(dest_times, times[(times < times[8]) | (times >= t0 + 7 * 3600 * s)])
+
+    # Ranges on either side of data already in the destination are still copied.
+    for ranges in ([{'start': int(times[10]), 'end': int(times[12])}],
+                   [{'start': int(times[8]), 'end': int(times[10])}, {'start': int(times[12]), 'end': t0 + 4 * 3600 * s}]):
+        definition = DatasetDefinition(measures=[("readings", 1 / 900, "1")], device_ids={device_id: ranges})
+        transfer_data(sdk_1, sdk_2, definition, gap_tolerance=None, deidentify=False, patient_info_to_transfer=None,
+                      include_labels=False)
+    _, dest_times, _ = sdk_2.get_data(dest_measure_id, 0, 2 ** 62, device_id=sdk_2.get_device_id("bed"))
+    assert np.array_equal(dest_times, times)
