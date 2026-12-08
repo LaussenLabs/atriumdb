@@ -326,6 +326,8 @@ The ``measures`` section lists the measures you want your Dataset to contain. Ea
    - ``freq_hz`` or ``freq_nhz``: The frequency of the measure in Hertz (floating) or nanoHertz (integer).
    - ``units``: The unit of the measure (e.g., volts, bpm).
 
+   A measure given with empty units is matched by its tag alone.
+
 Labels
 #################
 

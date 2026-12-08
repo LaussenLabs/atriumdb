@@ -124,6 +124,10 @@ def transfer_patient_device_mapping(src_sdk, dest_sdk, patient_id_map, start_tim
     src_to_dest_dev_ids_dict = {src_sdk.get_device_id(device_info['tag']): dest_dev_id for dest_dev_id, device_info in
                                 dest_device_dict.items() if src_sdk.get_device_id(device_info['tag']) is not None}
 
+    # An empty id list selects every mapping.
+    if not src_to_dest_dev_ids_dict or not patient_id_map:
+        return
+
     device_patient_list = src_sdk.get_device_patient_data(
         device_id_list=list(src_to_dest_dev_ids_dict.keys()), patient_id_list=list(patient_id_map.keys()),
         start_time=start_time_nano, end_time=end_time_nano)
@@ -352,7 +356,7 @@ def transfer_patient_table(from_sdk, to_sdk, patient_id_list, patient_id_map, pa
                 continue
 
             # Time shift time values
-            if time_shift_nano is not None and key in ['dob', 'first_seen', 'last_updated']:
+            if time_shift_nano is not None and value is not None and key in ['dob', 'first_seen', 'last_updated']:
                 value += time_shift_nano
 
             if key in deidentification_functions:
