@@ -26,6 +26,7 @@ import numpy as np
 from tqdm import tqdm
 
 from atriumdb.block_wrapper import BlockMetadata
+from atriumdb.intervals.intersection import list_intersection
 from atriumdb.intervals.union import intervals_union_list
 from atriumdb.transfer.adb.csv import _write_csv
 from atriumdb.transfer.adb.datestring_conversion import nanoseconds_to_date_string_with_tz
@@ -247,8 +248,9 @@ def transfer_data(src_sdk: AtriumSDK, dest_sdk: AtriumSDK, definition: DatasetDe
 
                     # Do not copy a signal twice, e.g. when a transfer is run again into the same destination.
                     new_intervals = intervals_union_list(measure_device_intervals, gap_tolerance_nano=0) + (time_shift or 0)
-                    if dest_sdk.get_interval_array(dest_measure_id, device_id=dest_device_id, gap_tolerance_nano=0,
-                                                   start=int(new_intervals[0][0]), end=int(new_intervals[-1][1])).size:
+                    if new_intervals.size and list_intersection(new_intervals, dest_sdk.get_interval_array(
+                            dest_measure_id, device_id=dest_device_id, gap_tolerance_nano=0,
+                            start=int(new_intervals[0][0]), end=int(new_intervals[-1][1]))):
                         warnings.warn(f"Destination already holds data for measure {dest_measure_id} on device "
                                       f"{dest_device_id} in this time range; skipping it.")
                         continue
@@ -482,7 +484,8 @@ def transfer_data(src_sdk: AtriumSDK, dest_sdk: AtriumSDK, definition: DatasetDe
                             "end_time_n": int(interval[1]),
                         })
                     # Insert Interval data into sql table
-                    dest_sdk.sql_handler.insert_intervals(sql_total_interval_data)
+                    if sql_total_interval_data:
+                        dest_sdk.sql_handler.insert_intervals(sql_total_interval_data)
 
             # Simple for now. Optimized by a large gap_tolerance.
             # Might want to aggregate reads and writes in the future.
