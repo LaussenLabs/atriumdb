@@ -67,3 +67,34 @@ def _test_transfer_block_across_ranges(db_type, dataset_location, connection_par
                       include_labels=False)
     _, dest_times, _ = sdk_2.get_data(dest_measure_id, 0, 2 ** 62, device_id=sdk_2.get_device_id("bed"))
     assert np.array_equal(dest_times, times)
+
+
+def test_transfer_shared_device():
+    _test_for_both(DB_NAME, _test_transfer_shared_device)
+
+
+def _test_transfer_shared_device(db_type, dataset_location, connection_params):
+    sdk_1 = AtriumSDK.create_dataset(
+        dataset_location=dataset_location, database_type=db_type, connection_params=connection_params)
+    sdk_2 = create_sibling_sdk(connection_params, dataset_location, db_type)
+
+    # Two patients in turn on one device, then an hour with no patient. A label spans the change of patient.
+    s, t0, shift = 10 ** 9, 1_790_812_800 * 10 ** 9, 3600 * 10 ** 9
+    measure_id = sdk_1.insert_measure("signal", freq=1, freq_units="Hz", units="1")
+    device_id = sdk_1.insert_device("bed")
+    sdk_1.write_segment(measure_id, device_id, np.arange(9000, dtype=np.int64), t0, freq=1, freq_units="Hz")
+    patient_a, patient_b = sdk_1.insert_patient(mrn=1001), sdk_1.insert_patient(mrn=1002)
+    sdk_1.insert_device_patient_data([(device_id, patient_a, t0, t0 + 3000 * s),
+                                      (device_id, patient_b, t0 + 3000 * s, t0 + 6000 * s)])
+    sdk_1.insert_label("event", t0 + 2900 * s, t0 + 3100 * s, device=device_id)
+
+    definition = DatasetDefinition(measures=["signal"], labels=["event"], mrns={1001: "all", 1002: "all"})
+    transfer_data(sdk_1, sdk_2, definition, deidentify=False, time_shift=shift)
+    definition = DatasetDefinition(
+        measures=["signal"], device_ids={device_id: [{'start': t0 + 6000 * s, 'end': t0 + 9000 * s}]})
+    transfer_data(sdk_1, sdk_2, definition, deidentify=False, time_shift=shift)
+
+    assert len(sdk_2.get_labels(name_list=["event"])) == 1
+    dest_measure_id = sdk_2.get_measure_id("signal", freq=1, freq_units="Hz", units="1")
+    _, dest_times, _ = sdk_2.get_data(dest_measure_id, 0, 2 ** 62, device_id=sdk_2.get_device_id("bed"))
+    assert np.array_equal(dest_times, t0 + shift + np.arange(9000, dtype=np.int64) * s)

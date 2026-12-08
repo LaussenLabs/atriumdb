@@ -47,6 +47,9 @@ def _test_transfer(db_type, dataset_location, connection_params):
     device_patient_dict = write_mit_bih_to_dataset(sdk_1, max_records=MAX_RECORDS, seed=SEED)
 
     measures = [measure_info['tag'] for measure_info in sdk_1.get_all_measures().values()]
+    # Name every measure a second time, by its triplet.
+    measures += [(measure_info['tag'], measure_info['freq_nhz'] / 10 ** 9, measure_info['unit'])
+                 for measure_info in sdk_1.get_all_measures().values()]
     device_ids = {np.int64(device_id): "all" for device_id in sdk_1.get_all_devices().keys()}
     definition = DatasetDefinition(
         measures=measures, device_ids=device_ids,

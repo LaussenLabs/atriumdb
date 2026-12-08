@@ -88,6 +88,10 @@ def _validate_measures(definition, sdk, measure_tag_match_rule="best"):
                 raise ValueError(f"Measure {measure_spec} not found in AtriumSDK. Must use AtriumSDK.insert_measure "
                                  f"to insert the measure")
 
+            # Two specifications can name the same measure.
+            if any(measure_id == validated_measure['id'] for validated_measure in validated_measure_list):
+                continue
+
             measure_info = sdk.get_measure_info(measure_id)
             validated_measure_info = {
                 'id': measure_id,

@@ -186,6 +186,8 @@ def transfer_data(src_sdk: AtriumSDK, dest_sdk: AtriumSDK, definition: DatasetDe
         label_set_id_map = {}
 
     file_path_dicts = {}
+    # A label can overlap the time ranges of more than one source.
+    transferred_label_ids = set()
 
     for source_type, sources in validated_sources.items():
         for source_id, time_ranges in tqdm(list(sources.items())):
@@ -526,6 +528,8 @@ def transfer_data(src_sdk: AtriumSDK, dest_sdk: AtriumSDK, definition: DatasetDe
                 labels = src_sdk.get_labels(
                     label_name_id_list=list(label_set_id_map.keys()), device_list=[src_device_id],
                     start_time=start_time_nano, end_time=end_time_nano)
+                labels = [label for label in labels if label['label_entry_id'] not in transferred_label_ids]
+                transferred_label_ids.update(label['label_entry_id'] for label in labels)
 
                 if len(labels) == 0:
                     continue
